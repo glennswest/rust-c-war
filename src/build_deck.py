@@ -144,11 +144,17 @@ def title_slide(title, subtitle, presenter, date, tag, image=None):
 def two_col(title, bullets, image, frame=False, kicker=None):
     s = prs.slides.add_slide(BLANK)
     header(s, title)
-    add_bullets(s, bullets, Inches(0.5), Inches(1.65), Inches(4.55), Inches(5.4))
+    # bullets end at ~6.45; image a touch shorter; kicker sits below in its own band
+    body_h = Inches(4.55) if kicker else Inches(5.2)
+    add_bullets(s, bullets, Inches(0.5), Inches(1.6), Inches(4.55), body_h, size=17)
+    img_h = Inches(4.7) if kicker else Inches(5.3)
     place_image(s, os.path.join(IMG, image), Inches(5.15), Inches(1.6),
-                Inches(4.5), Inches(5.4), frame=frame)
+                Inches(4.5), img_h, frame=frame)
     if kicker:
-        kb = s.shapes.add_textbox(Inches(0.5), Inches(6.95), Inches(9), Inches(0.4))
+        # thin divider rule + italic kicker, clearly below the body
+        rect(s, Inches(0.5), Inches(6.62), Inches(9.0), Pt(1.2), RGBColor(0xDD, 0xDD, 0xDD))
+        kb = s.shapes.add_textbox(Inches(0.5), Inches(6.72), Inches(9), Inches(0.55))
+        kb.text_frame.word_wrap = True
         r = kb.text_frame.paragraphs[0].add_run(); r.text = kicker
         _set(r, size=11, color=MID, italic=True)
     return s
@@ -356,9 +362,8 @@ s = two_col(
     "Task Explosions on Kubernetes / OpenShift",
     ["Under load the Go heap climbs; GC kicks in and STW pauses + GC-assist steal CPU from request handlers.",
      "Latency spikes, work queues and goroutines pile up — a self-feeding \"task explosion.\"",
-     "Liveness/readiness probes time out; memory crosses the cgroup limit and the pod is OOMKilled.",
-     "The restart shifts load to peers and the cascade repeats. Realtime and control-plane work can't absorb this.",
-     "This is, arguably, the largest unsolved issue across Go and Kubernetes at scale."],
+     "Probes time out; memory crosses the cgroup limit; the pod is OOMKilled and the cascade repeats on its peers.",
+     "Realtime and control-plane work can't absorb this — arguably the largest unsolved issue across Go and K8s at scale."],
     "gc_cascade.png", kicker="GC turns a memory blip into a cluster-wide availability event.")
 notes(s, "The core argument the user wants front-and-center: GC-driven task explosions are the #1 scaling pain in K8s/OpenShift.")
 
