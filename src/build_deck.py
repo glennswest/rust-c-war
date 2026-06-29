@@ -267,7 +267,7 @@ divider_slide("ACT I", "The Debate", "Memory safety, a kernel civil war, and whe
 
 s = two_col(
     "30 Years Built on One Language",
-    ["Linux runs the world — Android, the servers behind this slide, the stock market, even spacecraft.",
+    ["C runs the world — in Linux, Android, phones, servers, the stock market, and spacecraft.",
      "For 30+ years it was built almost entirely on one foundation: the C language.",
      "C gives developers ultimate control over memory — and ultimate responsibility for it.",
      "In 2022 the Rust for Linux project landed in kernel 6.1 — the first real crack in the C-only foundation."],
