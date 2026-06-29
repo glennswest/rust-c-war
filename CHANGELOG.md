@@ -3,8 +3,15 @@
 ## [Unreleased]
 
 ### 2026-06-28
-- **fix:** setup_world image (slide 3) — lowered the label arc so the "Cars"/"Cloud" chips no longer overlap the "30 years. One language." title.
-
+- **feat:** Expanded to 30 slides across three acts; added Act II/III dividers.
+- **feat:** Act II — GOMAXPROC many-core GC visual (one GC fans out across every
+  core; cold cache; container cgroup caveat) and a real-time statement slide
+  (telco call drops; "life support / clean the floor").
+- **feat:** Title-slide illustration — K&R "The C Programming Language" beside
+  "The Rust Programming Language" (Ferris). Removed Act labels from the title.
+- **feat:** Clickable "Sources & Links" closing slide; credits the Medium article.
+- **feat:** Unified typography on the Red Hat fonts (slides + chart images).
+- **fix:** setup_world image (slide 3) label arc no longer overlaps the title.
 ## [v0.1.0] — 2026-06-28
 
 ### Added

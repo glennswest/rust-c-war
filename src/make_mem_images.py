@@ -40,7 +40,7 @@ def mem_models():
         ("C / C++", C_BLUE, "Manual", ["malloc / free by hand",
                                         "Fast, total control",
                                         "Bugs: leaks, double-free,",
-                                        "use-after-free  →  CVEs",
+                                        "use-after-free  ->  CVEs",
                                         "No pauses, but unsafe"]),
         ("Go", GO_CYAN, "Garbage-collected", ["Automatic — no free()",
                                                "Safe from UAF",
@@ -128,7 +128,7 @@ def gc_cascade():
         ("GC runs — STW pause + GC-assist steals CPU from request handlers", GO_CYAN),
         ("Request latency spikes; work queues + goroutines pile up", "#E08A1E"),
         ("Liveness / readiness probes time out  ·  memory crosses limit", RED),
-        ("OOMKill  →  pod restart  →  load shifts to peers  →  repeat", RED),
+        ("OOMKill  ->  pod restart  ->  load shifts to peers  ->  repeat", RED),
     ]
     y = 8.0
     for i, (txt, col) in enumerate(steps):
@@ -164,5 +164,44 @@ def etcd_openshift():
     fig.tight_layout(); save(fig, "etcd_openshift.png")
 
 
-mem_models(); gc_explosion(); gc_cascade(); etcd_openshift()
+# ---------------------------------------------------------------- GOMAXPROC many-core GC storm
+def gomaxproc():
+    fig, (axL, axR) = plt.subplots(1, 2, figsize=(12.8, 6.0))
+    fig.patch.set_facecolor("white")
+    cols, rows = 12, 8  # 96 "cores" — a current-gen EPYC / Xeon socket
+    cw, ch, gap = 1.0, 1.0, 0.16
+
+    def grid(ax, gc_frac, title, sub, gc_col, app_col, gc_label, app_label):
+        ax.set_xlim(0, cols*(cw+gap)+gap); ax.set_ylim(-1.7, rows*(ch+gap)+1.0); ax.axis("off")
+        n = cols*rows
+        ngc = int(n*gc_frac)
+        for idx in range(n):
+            r, c = divmod(idx, cols)
+            x = gap + c*(cw+gap); y = gap + r*(ch+gap)
+            on = idx < ngc
+            rbox(ax, x, y, cw, ch, gc_col if on else app_col, r=0.18, z=2)
+        ax.text((cols*(cw+gap))/2, rows*(ch+gap)+0.45, title, ha="center", fontsize=15, fontweight="bold", color=DARK)
+        ax.text((cols*(cw+gap))/2, -0.7, sub, ha="center", fontsize=10.5, color=MID)
+        # legend — only show the GC swatch on a panel that actually has GC
+        if ngc > 0:
+            rbox(ax, gap, -1.55, 0.6, 0.6, gc_col, r=0.15)
+            ax.text(gap+0.85, -1.25, gc_label, va="center", fontsize=9.5, color=DARK)
+            rbox(ax, cols*(cw+gap)/2+0.4, -1.55, 0.6, 0.6, app_col, r=0.15)
+            ax.text(cols*(cw+gap)/2+1.25, -1.25, app_label, va="center", fontsize=9.5, color=DARK)
+        else:
+            rbox(ax, gap, -1.55, 0.6, 0.6, app_col, r=0.15)
+            ax.text(gap+0.85, -1.25, app_label, va="center", fontsize=9.5, color=DARK)
+
+    grid(axL, 0.86, "Go — during one GC", "GOMAXPROC = NumCPU(): GC workers + mark-assist on (nearly) every core",
+         GO_CYAN, "#E4E4E4", "GC worker / assist", "serving requests")
+    grid(axR, 0.0, "Rust / fastetcd", "no GC fan-out — cores stay on the work, caches stay warm",
+         GO_CYAN, RUST, "GC worker / assist", "app work")
+    fig.suptitle("On a 96-core box, one GC = hundreds of threads scanning the heap — and a cold cache",
+                 fontsize=15.5, fontweight="bold", color=DARK, y=1.0)
+    fig.text(0.5, -0.01, "In a container GOMAXPROC sees HOST cores, not the cgroup limit: a 2-vCPU pod still fans GC across all 96  (fix: automaxprocs)",
+             ha="center", fontsize=10, color=RED, style="italic")
+    fig.tight_layout(); save(fig, "gomaxproc.png")
+
+
+mem_models(); gc_explosion(); gc_cascade(); etcd_openshift(); gomaxproc()
 print("done")

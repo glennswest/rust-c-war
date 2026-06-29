@@ -106,29 +106,35 @@ def place_image(slide, path, box_l, box_t, box_w, box_h, frame=False):
 
 
 # ---------------------------------------------------------------- slide builders
-def title_slide(title, subtitle, presenter, date, tag):
+def title_slide(title, subtitle, presenter, date, tag, image=None):
     s = prs.slides.add_slide(BLANK)
     rect(s, 0, 0, SW, Inches(1.0), RED)
+    # book illustration on the right
+    if image:
+        place_image(s, os.path.join(IMG, image), Inches(5.95), Inches(1.4),
+                    Inches(3.85), Inches(5.85))
+    TW = Inches(5.4)  # left text column
     # title
-    tb = s.shapes.add_textbox(Inches(0.8), Inches(2.35), Inches(8.4), Inches(1.6))
+    tb = s.shapes.add_textbox(Inches(0.8), Inches(2.0), TW, Inches(1.9))
     tf = tb.text_frame; tf.word_wrap = True
     p = tf.paragraphs[0]
     r = p.add_run(); r.text = title
-    _set(r, size=44, color=RED, font=DISPLAY, bold=True)
+    _set(r, size=42, color=RED, font=DISPLAY, bold=True)
     # subtitle
-    sb = s.shapes.add_textbox(Inches(0.82), Inches(3.95), Inches(8.4), Inches(1.0))
+    sb = s.shapes.add_textbox(Inches(0.82), Inches(3.95), TW, Inches(1.2))
     tf = sb.text_frame; tf.word_wrap = True
     r = tf.paragraphs[0].add_run(); r.text = subtitle
-    _set(r, size=22, color=DARK, font=DISPLAY)
+    _set(r, size=20, color=DARK, font=DISPLAY)
     # presenter / date
-    pb = s.shapes.add_textbox(Inches(0.82), Inches(5.5), Inches(8.4), Inches(1.2))
+    pb = s.shapes.add_textbox(Inches(0.82), Inches(5.55), TW, Inches(1.2))
     tf = pb.text_frame; tf.word_wrap = True
     for i, line in enumerate([f"Presented by: {presenter}", f"Date: {date}"]):
         p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
         r = p.add_run(); r.text = line
         _set(r, size=14, color=MID)
-    # editorial tag bottom
-    eb = s.shapes.add_textbox(Inches(0.82), Inches(6.85), Inches(8.4), Inches(0.5))
+    # credit tag bottom
+    eb = s.shapes.add_textbox(Inches(0.82), Inches(6.9), Inches(8.6), Inches(0.5))
+    eb.text_frame.word_wrap = True
     r = eb.text_frame.paragraphs[0].add_run(); r.text = tag
     _set(r, size=10, color=MID, italic=True)
     return s
@@ -188,6 +194,39 @@ def references_slide(title, items):
     return s
 
 
+def links_slide(title, entries, footer=None):
+    """entries: str -> section header; (label, url) -> bulleted clickable link."""
+    s = prs.slides.add_slide(BLANK)
+    header(s, title)
+    tb = s.shapes.add_textbox(Inches(0.5), Inches(1.5), Inches(9.0), Inches(5.5))
+    tf = tb.text_frame; tf.word_wrap = True
+    LINK = RGBColor(0x1A, 0x57, 0xC2)
+    first = True
+    for e in entries:
+        p = tf.paragraphs[0] if first else tf.add_paragraph()
+        first = False
+        p.line_spacing = 1.03
+        if isinstance(e, str):
+            p.space_before = Pt(7); p.space_after = Pt(3)
+            r = p.add_run(); r.text = e
+            _set(r, size=13, color=DARK, font=DISPLAY, bold=True)
+        else:
+            label, url = e
+            p.space_after = Pt(3)
+            r = p.add_run(); r.text = "•  " + label + "  —  "
+            _set(r, size=11, color=DARK)
+            r2 = p.add_run(); r2.text = url
+            _set(r2, size=11, color=LINK)
+            r2.font.underline = True
+            r2.hyperlink.address = url
+    if footer:
+        fb = s.shapes.add_textbox(Inches(0.5), Inches(6.95), Inches(9.0), Inches(0.45))
+        fb.text_frame.word_wrap = True
+        r = fb.text_frame.paragraphs[0].add_run(); r.text = footer
+        _set(r, size=10, color=MID, italic=True)
+    return s
+
+
 def divider_slide(act, title, subtitle):
     s = prs.slides.add_slide(BLANK)
     rect(s, 0, 0, SW, SH, DARK)
@@ -218,7 +257,8 @@ s = title_slide(
     "Rust vs C in the Linux Kernel",
     "From the kernel civil war to Rust systems running in production",
     "Glenn West", "June 2026",
-    "Act I framing from \"The Tech Notes\" (Medium), Oz, 2 Jun 2026.  Acts II–III: original work & measurements.",
+    "Article framing: \"The Tech Notes\" (Medium), Oz, 2 Jun 2026.  Projects & measurements: original work.",
+    image="title_books.png",
 )
 notes(s, "Three acts: (I) the C-vs-Rust kernel debate from the article, (II) memory management & the GC tax "
          "on Kubernetes/OpenShift, (III) my own Rust reimplementations — fastetcd and rocketsmbd — measured.")
@@ -321,6 +361,18 @@ s = two_col(
     "gc_cascade.png", kicker="GC turns a memory blip into a cluster-wide availability event.")
 notes(s, "The core argument the user wants front-and-center: GC-driven task explosions are the #1 scaling pain in K8s/OpenShift.")
 
+s = full_bleed("gomaxproc.png",
+               "Go defaults GOMAXPROC to every core — so one GC fans out across the whole box and the cache goes cold.")
+notes(s, "GOMAXPROC = runtime.NumCPU() by default. On current-gen AMD/Intel (64–192 cores) a single GC spins up GC "
+         "workers + mark-assist on nearly every core — hundreds of threads scanning the heap at once, invalidating "
+         "L1/L2/L3 and saturating NUMA links. In containers GOMAXPROC sees host cores, not the cgroup limit "
+         "(fix: automaxprocs). See the house GoLangMaxProc deck.")
+
+s = statement_slide("Lighting up the whole box for “garbage” is like turning off life support to clean the floor.",
+                    "Real-time telco, trading and control systems can't pause — a whole-box GC freeze drops customer calls by the millions.")
+notes(s, "User's framing, verbatim intent: this is not an abstract heap concern. Real-time means the business stops. "
+         "Mission-critical telco systems drop calls in the millions when the machine freezes for GC.")
+
 s = full_bleed("etcd_openshift.png",
                "etcd's heap grows with object count, watches and leases — GC scans grow with it.")
 notes(s, "etcd is the #2 memory consumer in the control plane and the single largest factor in scaling OpenShift. "
@@ -384,17 +436,37 @@ s = statement_slide("Safe, small, and GC-free — measured, not theoretical.",
 notes(s, "Tie the three acts together: the kernel debate is about safety; the bigger production win is GC-free systems; "
          "fastetcd and rocketsmbd prove it with real numbers and a shipping package.")
 
-references_slide(
-    "Sources, Projects & Caveats",
-    ["Act I — the kernel debate:",
-     "  • White House ONCD (2024) \"Back to the Building Blocks\"; Microsoft MSRC (~70% memory-safety CVEs);",
-     "    Google \"Memory Safe Languages in Android\" (76% → 35%); Almeida Filho & Hector Martin LKML threads.",
-     "  • Narrative framing from \"The Tech Notes\" (Medium, Oz, Jun 2026) — opinion; data points are verifiable.",
-     "Acts II–III — original work (Glenn West):",
-     "  • rocketsmbd — github.com/glennswest/rocketsmbd  ·  copr.fedorainfracloud.org/coprs/glennswest/rocketsmbd",
-     "    Fedora package review: bugzilla.redhat.com/show_bug.cgi?id=2488339",
-     "  • fastetcd — Rust etcd v3 reimplementation (openraft; redb + io_uring engines).",
-     "  • Measurements: rocketsmbd 7,294 LOC / 0.55 MB; fastetcd ~12.6k LOC / 9.7 MB. GC charts are illustrative.",])
+links_slide(
+    "Sources & Links",
+    [
+        "Act I — the kernel debate",
+        ("Oz, \"Linus Torvalds Just Picked a Side in the Linux Civil War,\" The Tech Notes (Medium, Jun 2026)",
+         "https://medium.com/the-tech-notes/linus-torvalds-just-picked-a-side-in-the-linux-civil-war-and-c-developers-are-furious-b2cc8a3c7ee0"),
+        ("Microsoft MSRC — \"A proactive approach to more secure code\" (~70% memory-safety CVEs)",
+         "https://msrc.microsoft.com/blog/2019/07/a-proactive-approach-to-more-secure-code/"),
+        ("Google Security Blog — \"Memory Safe Languages in Android 13\" (76% → 35%)",
+         "https://security.googleblog.com/2022/12/memory-safe-languages-in-android-13.html"),
+        ("White House ONCD (2024) — \"Back to the Building Blocks\"",
+         "https://www.whitehouse.gov/oncd/briefing-room/2024/02/26/press-release-technical-report/"),
+        ("Rust for Linux project  ·  LKML threads (Almeida Filho, Hector Martin)",
+         "https://rust-for-linux.com/"),
+        "Act II — memory management & the GC tax",
+        ("Go runtime — GOMAXPROCS defaults to NumCPU()",
+         "https://pkg.go.dev/runtime#GOMAXPROCS"),
+        ("uber-go/automaxprocs — make GOMAXPROC respect the cgroup CPU limit",
+         "https://github.com/uber-go/automaxprocs"),
+        "Act III — projects (Glenn West)",
+        ("rocketsmbd — Rust SMB2/SMB3 server on io_uring",
+         "https://github.com/glennswest/rocketsmbd"),
+        ("rocketsmbd on Fedora COPR",
+         "https://copr.fedorainfracloud.org/coprs/glennswest/rocketsmbd/"),
+        ("rocketsmbd — Fedora package review (RHBZ 2488339)",
+         "https://bugzilla.redhat.com/show_bug.cgi?id=2488339"),
+        ("fastetcd — Rust etcd v3 (openraft; redb + io_uring)",
+         "https://github.com/glennswest/fastetcd"),
+    ],
+    footer="Act I narrative is editorial (credit: The Tech Notes, Medium); cited data points are independently "
+           "verifiable. Measurements: rocketsmbd 7,294 LOC / 0.55 MB · fastetcd ~12.6k LOC / 9.7 MB. GC charts illustrative.")
 
 prs.save(OUT)
 print("saved", OUT, "with", len(prs.slides._sldIdLst), "slides")
