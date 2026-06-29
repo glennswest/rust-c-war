@@ -172,18 +172,21 @@ def full_bleed(image, caption=None):
     return s
 
 
-def statement_slide(big, attribution):
+def statement_slide(big, attribution, rule=True):
     s = prs.slides.add_slide(BLANK)
     rect(s, 0, 0, SW, SH, DARK)
-    rect(s, 0, Inches(3.05), SW, Inches(0.06), RED)
-    tb = s.shapes.add_textbox(Inches(0.8), Inches(2.7), Inches(8.4), Inches(2.2))
+    if rule:
+        rect(s, 0, Inches(3.05), SW, Inches(0.06), RED)
+    tb = s.shapes.add_textbox(Inches(0.8), Inches(2.55), Inches(8.4), Inches(2.4))
     tf = tb.text_frame; tf.word_wrap = True; tf.vertical_anchor = MSO_ANCHOR.MIDDLE
     p = tf.paragraphs[0]; p.alignment = PP_ALIGN.CENTER
     r = p.add_run(); r.text = big
     _set(r, size=34, color=WHITE, font=DISPLAY, bold=True)
-    ab = s.shapes.add_textbox(Inches(0.8), Inches(5.2), Inches(8.4), Inches(0.6))
-    ab.text_frame.paragraphs[0].alignment = PP_ALIGN.CENTER
-    r = ab.text_frame.paragraphs[0].add_run(); r.text = attribution
+    # narrower box so longer subtext wraps instead of running edge to edge
+    ab = s.shapes.add_textbox(Inches(1.6), Inches(5.25), Inches(6.8), Inches(1.2))
+    tf = ab.text_frame; tf.word_wrap = True; tf.vertical_anchor = MSO_ANCHOR.TOP
+    p = tf.paragraphs[0]; p.alignment = PP_ALIGN.CENTER
+    r = p.add_run(); r.text = attribution
     _set(r, size=14, color=RGBColor(0xC8, 0xC8, 0xC8), italic=True)
     return s
 
@@ -375,7 +378,8 @@ notes(s, "GOMAXPROC = runtime.NumCPU() by default. On current-gen AMD/Intel (64�
          "(fix: automaxprocs). See the house GoLangMaxProc deck.")
 
 s = statement_slide("Lighting up the whole box for “garbage” is like turning off life support to clean the floor.",
-                    "Real-time telco, trading and control systems can't pause — a whole-box GC freeze drops customer calls by the millions.")
+                    "Real-time telco, trading and control systems can't pause — a whole-box GC freeze drops customer calls by the millions.",
+                    rule=False)
 notes(s, "User's framing, verbatim intent: this is not an abstract heap concern. Real-time means the business stops. "
          "Mission-critical telco systems drop calls in the millions when the machine freezes for GC.")
 
