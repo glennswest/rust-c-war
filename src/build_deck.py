@@ -132,11 +132,12 @@ def title_slide(title, subtitle, presenter, date, tag, image=None):
         p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
         r = p.add_run(); r.text = line
         _set(r, size=14, color=MID)
-    # credit tag bottom
-    eb = s.shapes.add_textbox(Inches(0.82), Inches(6.9), Inches(8.6), Inches(0.5))
-    eb.text_frame.word_wrap = True
-    r = eb.text_frame.paragraphs[0].add_run(); r.text = tag
-    _set(r, size=10, color=MID, italic=True)
+    # credit tag bottom (optional — credits live on the closing Sources slide)
+    if tag:
+        eb = s.shapes.add_textbox(Inches(0.82), Inches(6.9), Inches(8.6), Inches(0.5))
+        eb.text_frame.word_wrap = True
+        r = eb.text_frame.paragraphs[0].add_run(); r.text = tag
+        _set(r, size=10, color=MID, italic=True)
     return s
 
 
@@ -257,7 +258,7 @@ s = title_slide(
     "Rust vs C in the Linux Kernel",
     "From the kernel civil war to Rust systems running in production",
     "Glenn West", "June 2026",
-    "Article framing: \"The Tech Notes\" (Medium), Oz, 2 Jun 2026.  Projects & measurements: original work.",
+    "",  # credits live on the closing Sources & Links slide
     image="title_books.png",
 )
 notes(s, "Three acts: (I) the C-vs-Rust kernel debate from the article, (II) memory management & the GC tax "
