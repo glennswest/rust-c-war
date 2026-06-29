@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### 2026-06-28
+- **fix:** setup_world image (slide 3) — lowered the label arc so the "Cars"/"Cloud" chips no longer overlap the "30 years. One language." title.
+
 ## [v0.1.0] — 2026-06-28
 
 ### Added

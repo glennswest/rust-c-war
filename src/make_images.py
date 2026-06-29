@@ -127,18 +127,18 @@ def rbox(ax, x, y, w, h, fc, ec="none", lw=0, r=0.12, alpha=1.0, zorder=2):
 # ---------------------------------------------------------------- 3. setup: Linux runs the world
 def setup_world():
     def d(ax, W, H):
-        ax.text(W/2, H-0.7, "30 years. One language.", ha="center", fontsize=18,
+        ax.text(W/2, H-0.55, "30 years. One language.", ha="center", fontsize=18,
                 fontweight="bold", color=DARK)
-        rbox(ax, 2.8, H/2-0.9, 4.4, 1.8, DARK, r=0.2)
-        ax.text(5.0, H/2, "C", ha="center", va="center", fontsize=52,
+        rbox(ax, 2.8, H/2-1.0, 4.4, 1.8, DARK, r=0.2)
+        ax.text(5.0, H/2-0.1, "C", ha="center", va="center", fontsize=52,
                 fontweight="bold", color="white")
         labels = ["Android", "Servers", "Cloud", "Cars", "Space", "Routers"]
         import math
-        cx, cy, rad = 5.0, H/2, 3.2
+        cx, cy, rad = 5.0, H/2, 3.45
         for i, lb in enumerate(labels):
-            a = math.pi * (i / (len(labels)-1))
+            a = math.pi * (0.10 + 0.80 * (i / (len(labels)-1)))  # keep off the extremes
             x = cx + rad*math.cos(a)
-            y = cy + 1.3 + rad*0.55*math.sin(a)
+            y = cy + 0.85 + 0.95*math.sin(a)                      # low arc, clears the title
             ax.text(x, y, lb, ha="center", va="center", fontsize=11.5, color=DARK,
                     bbox=dict(boxstyle="round,pad=0.3", fc=GRAY, ec="#DDDDDD"))
         ax.text(W/2, 0.5, "The foundation under global IT", ha="center",
