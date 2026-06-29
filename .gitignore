@@ -31,3 +31,6 @@ temp/
 
 # PowerPoint lock files
 ~$*
+
+# Full text of the source article (kept locally, not published)
+source/article-source.md
